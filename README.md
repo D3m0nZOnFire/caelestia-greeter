@@ -17,6 +17,7 @@ lock-screen widgets from the installed `caelestia-shell` package, swapping PAM f
 ## Install
 
 ```sh
+git clone https://github.com/D3m0nZOnFire/caelestia-greeter && cd caelestia-greeter
 sudo ./install.sh
 systemctl --user enable --now caelestia-greeter-sync.path
 systemctl --user start caelestia-greeter-sync.service
@@ -25,9 +26,32 @@ sudo systemctl disable sddm && sudo systemctl enable greetd   # or whatever DM y
 
 Reboot. Re-run `sudo ./install.sh` after a `caelestia-shell` update to pick up upstream changes.
 
+### What the installer changes on your system
+
+`install.sh` runs as root. It:
+
+- installs `greetd` (`pacman -S --needed --noconfirm greetd`)
+- **replaces `/etc/pam.d/greetd`** (adds gnome-keyring unlock); the original is saved as `/etc/pam.d/greetd.orig`
+- **replaces `/etc/greetd/config.toml`**; the original is saved as `/etc/greetd/config.toml.orig`
+- writes `/etc/caelestia-greeter/` (a copy of the installed Caelestia shell plus this overlay), replacing it on reinstall but keeping your `local.lua`
+- installs the theme-sync user units into `/etc/systemd/user/`
+- creates `/var/lib/caelestia-greeter-sync` (owned by you) and `/var/cache/caelestia-greeter`
+- adds the `greeter` user to the `video` and `input` groups
+
+It does not switch display managers for you, and it does not touch your own Hyprland or
+Caelestia config. The `.orig` backups are only made on the first install, so later runs
+don't overwrite them.
+
 ### Going back
 
 From a TTY (Ctrl+Alt+F2): `sudo systemctl disable greetd && sudo systemctl enable sddm`.
+
+To restore the original greetd files as well:
+
+```sh
+sudo mv /etc/pam.d/greetd.orig /etc/pam.d/greetd
+sudo mv /etc/greetd/config.toml.orig /etc/greetd/config.toml
+```
 
 ## How it works
 
