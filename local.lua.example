@@ -18,8 +18,12 @@ hl.env("CAELESTIA_GREETER_USER", "@USER@")
 -- Monitor that shows the login card (others show the wallpaper). Defaults to the first one.
 -- hl.env("CAELESTIA_GREETER_MONITOR", "DP-1")
 
--- Session to start after login.
+-- Session preselected until one has been used (matched against the first word of each session's
+-- Exec line), and the command started if no session files are found.
 -- hl.env("CAELESTIA_GREETER_SESSION", "start-hyprland")
+
+-- Where to look for session .desktop files (colon-separated; earlier directories win).
+-- hl.env("CAELESTIA_GREETER_SESSIONS_DIR", "/usr/local/share/wayland-sessions:/usr/share/wayland-sessions")
 
 -- Avatar shape: a MaterialShape name, or several separated by commas to pick one at random
 -- on each start (default Cookie9Sided). E.g. Square, Cookie7Sided, Cookie12Sided, Sunny, Gem.

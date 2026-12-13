@@ -74,7 +74,11 @@ your username, and keeps it on reinstall. To keep it in your checkout instead, p
 - `CAELESTIA_GREETER_USER`: user preselected until someone has logged in (after that, the last user is remembered).
 - `CAELESTIA_GREETER_MONITOR`: monitor that shows the login card (others show the wallpaper).
   Falls back to the first screen if it isn't connected.
-- `CAELESTIA_GREETER_SESSION`: session command (default `start-hyprland`).
+- `CAELESTIA_GREETER_SESSION`: fallback session command (default `start-hyprland`), used when no
+  session files are found. It also preselects the session whose `Exec` starts with the same
+  command, until you have logged in once (after that, the last session is remembered).
+- `CAELESTIA_GREETER_SESSIONS_DIR`: colon-separated directories to look for session `.desktop` files
+  (default `/usr/local/share/wayland-sessions:/usr/share/wayland-sessions`; earlier ones win).
 - `CAELESTIA_GREETER_AVATAR_SHAPE`: avatar shape, a [Material shape](https://m3.material.io/styles/shape/overview) name such as `Cookie9Sided` (default) or `Square`. Give several, comma separated, to pick one at random on each start.
 
 Keyboard layout and other Hyprland options are in `hyprland.lua`.
@@ -89,6 +93,17 @@ Avatars come from `/var/lib/AccountsService/icons/<user>` (what GNOME/KDE settin
 falling back to the synced `~/.face` for the user running the theme sync. Everyone sees that
 user's colours and wallpaper on the login screen.
 
+## Sessions
+
+Every Wayland session installed on the system is listed (the `*.desktop` files in
+`/usr/share/wayland-sessions`, which Hyprland, Sway, KDE Plasma (Wayland) and others install). With
+more than one, a session selector appears under the password field: switch with ↑/↓ or the
+arrows next to the name. The last session used is preselected (stored in
+`/var/cache/caelestia-greeter/last-session`). Entries marked `Hidden` or `NoDisplay` are skipped.
+
+The session's `Exec` line is split on whitespace, so entries that rely on shell quoting won't
+work. X11 sessions (`/usr/share/xsessions`) are not listed.
+
 ## Preview without logging out
 
 ```sh
@@ -98,11 +113,12 @@ CAELESTIA_GREETER_HOME=/var/lib/caelestia-greeter-sync CAELESTIA_GREETER_CACHE=/
 
 Opens the installed greeter in a nested Hyprland window. Without greetd the password is
 checked against your own account and the session launch is only logged. Set
-`CAELESTIA_GREETER_PASSWD` to a fake passwd file to preview the user switcher.
+`CAELESTIA_GREETER_PASSWD` to a fake passwd file to preview the user switcher, and
+`CAELESTIA_GREETER_SESSIONS_DIR` to a folder of fake `.desktop` files to preview the session picker.
 
 ## Limitations
 
-- No session picker.
+- Wayland sessions only (no X11 sessions).
 - One theme for the login screen (from the user running the sync).
 - No "switch user" while logged in: greetd runs one session at a time.
 - No fingerprint / face unlock.

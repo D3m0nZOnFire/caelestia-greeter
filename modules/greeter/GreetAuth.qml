@@ -47,6 +47,64 @@ Scope {
         userIndex = 0;
     }
 
+    // Wayland sessions from .desktop files: [{ id, name, command }].
+    // When none are found, sessionCommand (CAELESTIA_GREETER_SESSION) is launched as before.
+    property var sessions: []
+    property int sessionIndex: 0
+    readonly property var currentSession: sessions[sessionIndex] ?? null
+    readonly property var launchCommand: currentSession?.command ?? sessionCommand
+    property string lastSession
+
+    // Colon-separated, earlier directories win when two files share a name
+    readonly property var sessionDirs: (Quickshell.env("CAELESTIA_GREETER_SESSIONS_DIR") || "/usr/local/share/wayland-sessions:/usr/share/wayland-sessions").split(":").filter(d => d)
+
+    // Prints "<file>\t<Name>\t<Exec>" for every visible session entry in the directories given
+    readonly property string scanScript: `
+for d in "$@"; do
+  for f in "$d"/*.desktop; do
+    [ -f "$f" ] || continue
+    awk '
+      /^\\[/ { sec = $0; next }
+      sec != "[Desktop Entry]" { next }
+      /^Name=/ && n == "" { n = substr($0, 6) }
+      /^Exec=/ && e == "" { e = substr($0, 6) }
+      /^(Hidden|NoDisplay)=true/ { h = 1 }
+      END { if (n != "" && e != "" && !h) print FILENAME "\\t" n "\\t" e }
+    ' "$f"
+  done
+done
+`
+
+    function parseSessions(output: string): void {
+        const all = output.split("\n").map(l => l.split("\t")).filter(f => f.length >= 3).map(f => ({
+                    id: f[0].split("/").pop().replace(/\.desktop$/, ""),
+                    name: f[1],
+                    // Field codes (%u, %f, ...) make no sense for a session; arguments are split on whitespace
+                    command: f.slice(2).join("\t").replace(/%[a-zA-Z%]/g, "").trim().split(/\s+/)
+                })).filter(s => s.name && s.command[0]);
+        sessions = all.filter((s, i) => all.findIndex(o => o.id === s.id) === i);
+        pickInitialSession();
+    }
+
+    function selectSession(offset: int): void {
+        if (sessions.length < 2 || passwd.active || succeeded)
+            return;
+        sessionIndex = (sessionIndex + offset + sessions.length) % sessions.length;
+    }
+
+    // Last session used, else the one matching CAELESTIA_GREETER_SESSION, else the first
+    function pickInitialSession(): void {
+        const configured = sessionCommand[0] ?? "";
+        for (const match of [s => s.id === lastSession, s => s.command[0] === configured]) {
+            const i = sessions.findIndex(match);
+            if (i >= 0) {
+                sessionIndex = i;
+                return;
+            }
+        }
+        sessionIndex = 0;
+    }
+
     readonly property QtObject passwd: QtObject {
         property bool active
         property string message
@@ -86,6 +144,8 @@ Scope {
 
         if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
             selectUser(event.key === Qt.Key_Left ? -1 : 1);
+        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+            selectSession(event.key === Qt.Key_Up ? -1 : 1);
         } else if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
             start();
         } else if (event.key === Qt.Key_Backspace) {
@@ -122,11 +182,13 @@ Scope {
     // Called by the surface once the exit animation is done
     function launch(): void {
         lastUserFile.setText(user);
+        if (currentSession)
+            lastSessionFile.setText(currentSession.id);
         if (testMode) {
-            console.info(`[greeter] test mode: would launch ${JSON.stringify(sessionCommand)} as ${user}`);
+            console.info(`[greeter] test mode: would launch ${JSON.stringify(launchCommand)} as ${user}`);
             Qt.quit();
         } else {
-            Greetd.launch(sessionCommand);
+            Greetd.launch(launchCommand);
         }
     }
 
@@ -187,6 +249,29 @@ Scope {
         onLoaded: {
             root.lastUser = text().trim();
             root.pickInitialUser();
+        }
+    }
+
+    // Remembers the last session picked; same cache dir as last-user
+    FileView {
+        id: lastSessionFile
+
+        path: `${Quickshell.env("XDG_CACHE_HOME") || "/var/cache/caelestia-greeter"}/last-session`
+        blockLoading: true
+        blockWrites: true
+        printErrors: false
+        onLoaded: {
+            root.lastSession = text().trim();
+            root.pickInitialSession();
+        }
+    }
+
+    Process {
+        running: true
+        command: ["sh", "-c", root.scanScript, "sh"].concat(root.sessionDirs)
+
+        stdout: StdioCollector {
+            onStreamFinished: root.parseSessions(text)
         }
     }
 

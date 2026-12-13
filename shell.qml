@@ -11,7 +11,11 @@ import Quickshell
 // Env:
 //   CAELESTIA_GREETER_USER     user preselected on first boot (later: last user to log in)
 //   CAELESTIA_GREETER_MONITOR  monitor that shows the login box (default: first screen)
-//   CAELESTIA_GREETER_SESSION  session command, space separated (default: start-hyprland)
+//   CAELESTIA_GREETER_SESSION  fallback session command, space separated (default: start-hyprland);
+//                              used when no session .desktop files are found, and to preselect
+//                              the matching session until one has been used
+//   CAELESTIA_GREETER_SESSIONS_DIR  colon-separated dirs with session .desktop files
+//                              (default: /usr/local/share/wayland-sessions:/usr/share/wayland-sessions)
 ShellRoot {
     id: root
 
