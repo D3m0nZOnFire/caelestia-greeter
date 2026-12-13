@@ -97,7 +97,7 @@ user's colours and wallpaper on the login screen.
 
 Every Wayland session installed on the system is listed (the `*.desktop` files in
 `/usr/share/wayland-sessions`, which Hyprland, Sway, KDE Plasma (Wayland) and others install). With
-more than one, a session selector appears under the password field: switch with ↑/↓ or the
+more than one, a session selector appears in the bottom-right corner: switch with ↑/↓ or the
 arrows next to the name. The last session used is preselected (stored in
 `/var/cache/caelestia-greeter/last-session`). Entries marked `Hidden` or `NoDisplay` are skipped.
 
