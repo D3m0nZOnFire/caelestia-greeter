@@ -83,6 +83,7 @@ done
                     command: f.slice(2).join("\t").replace(/%[a-zA-Z%]/g, "").trim().split(/\s+/)
                 })).filter(s => s.name && s.command[0]);
         sessions = all.filter((s, i) => all.findIndex(o => o.id === s.id) === i);
+        console.info(`[greeter] found ${sessions.length} session(s) in ${sessionDirs.join(":")}: ${sessions.map(s => s.name).join(", ") || "none"}`);
         pickInitialSession();
     }
 
