@@ -55,7 +55,15 @@ ColumnLayout {
     }
 
     SessionSelector {
+        id: sessionSelector
+
         Layout.alignment: Qt.AlignHCenter
+        // The column is taller than its box on small screens; without a minimum the layout
+        // squeezes this to zero height and it disappears
+        Layout.minimumWidth: implicitWidth
+        Layout.minimumHeight: implicitHeight
+        Layout.preferredWidth: implicitWidth
+        Layout.preferredHeight: implicitHeight
         centerScale: root.centerScale
         auth: root.lock.pam
     }
