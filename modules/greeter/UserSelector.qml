@@ -46,7 +46,8 @@ ColumnLayout {
         Item {
             id: avatar
 
-            implicitWidth: Math.round(root.centerWidth * (root.multiple ? 0.55 : 0.7))
+            // Slightly smaller below 1440p so the session selector fits under the password field
+            implicitWidth: Math.round(root.centerWidth * (root.multiple ? 0.55 : 0.7) * (root.centerScale < 1 ? 0.75 : 1))
             implicitHeight: {
                 shape.height; // Force update when shape height changes
                 return shape.pathBounds().height;

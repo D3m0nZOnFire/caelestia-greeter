@@ -250,17 +250,4 @@ PanelWindow {
             }
         }
     }
-
-    // Lives in the corner, not in the card: the card's column is already tight on 1080p screens
-    SessionSelector {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: Tokens.padding.extraLargeIncreased
-
-        visible: root.primary && root.pam.sessions.length > 1
-        // Fades in with the card, and out when logging in
-        opacity: content.opacity
-        centerScale: Math.min(1, (root.screen?.height ?? 1440) / 1440)
-        auth: root.pam
-    }
 }

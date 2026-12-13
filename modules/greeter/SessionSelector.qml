@@ -2,21 +2,23 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
-import qs.components.controls
 import qs.services
 
-// Pill with the name of the session that will be started and arrows to switch it
-// (also ↑/↓ on the keyboard). GreeterSurface places it and decides when it is shown.
+// Small pill under the password field with the name of the session that will be started
+// and arrows to switch it (also ↑/↓ on the keyboard). Hidden unless there is a choice.
 StyledRect {
     id: root
 
     required property real centerScale
     required property GreetAuth auth
 
+    readonly property real iconSize: Math.round(16 * centerScale)
+
+    visible: auth.sessions.length > 1
     color: Colours.tPalette.m3surfaceContainerHighest
     radius: Tokens.rounding.extraLarge
-    implicitWidth: row.implicitWidth + Tokens.padding.large * 2
-    implicitHeight: row.implicitHeight + Tokens.padding.medium * 2
+    implicitWidth: row.implicitWidth + Tokens.padding.medium * 2
+    implicitHeight: row.implicitHeight + Math.round(Tokens.padding.medium / 2) * 2
 
     RowLayout {
         id: row
@@ -24,29 +26,37 @@ StyledRect {
         anchors.centerIn: parent
         spacing: Tokens.spacing.medium
 
-        IconButton {
-            type: IconButton.Text
-            icon: "expand_less"
-            onClicked: root.auth.selectSession(-1)
-        }
-
         MaterialIcon {
-            text: "desktop_windows"
+            text: "expand_less"
             color: Colours.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.icon.size(Math.round(20 * root.centerScale)).build()
+            fontStyle: Tokens.font.icon.size(root.iconSize).build()
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -Math.round(Tokens.padding.medium / 2)
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.auth.selectSession(-1)
+            }
         }
 
         StyledText {
             animate: true
             text: root.auth.currentSession?.name ?? ""
             color: Colours.palette.m3onSurface
-            font: Tokens.font.title.builders.medium.scale(root.centerScale).build()
+            font: Tokens.font.title.builders.medium.scale(root.centerScale * 0.75).build()
         }
 
-        IconButton {
-            type: IconButton.Text
-            icon: "expand_more"
-            onClicked: root.auth.selectSession(1)
+        MaterialIcon {
+            text: "expand_more"
+            color: Colours.palette.m3onSurfaceVariant
+            fontStyle: Tokens.font.icon.size(root.iconSize).build()
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -Math.round(Tokens.padding.medium / 2)
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.auth.selectSession(1)
+            }
         }
     }
 }
