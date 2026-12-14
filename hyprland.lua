@@ -17,7 +17,7 @@ if not ok then print("caelestia-greeter: local.lua not loaded: " .. tostring(err
 hl.config({
     input = {
         kb_layout          = "us",
-        numlock_by_default = false,
+        numlock_by_default = true,
         repeat_delay       = 250,
         repeat_rate        = 35,
     },

@@ -59,4 +59,40 @@ StyledRect {
             }
         }
     }
+
+    // Mouse wheel over the pill switches sessions: one step per wheel notch, so a touchpad's
+    // stream of small scroll events doesn't spin through the list
+    WheelHandler {
+        property real accumulated
+
+        onWheel: event => {
+            accumulated += event.angleDelta.y;
+            while (Math.abs(accumulated) >= 120) {
+                root.auth.selectSession(accumulated > 0 ? -1 : 1);
+                accumulated -= accumulated > 0 ? 120 : -120;
+            }
+        }
+    }
+
+    HoverHandler {
+        id: hover
+    }
+
+    // Shown under the pill while the pointer is on it
+    StyledText {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.bottom
+        anchors.topMargin: Math.round(Tokens.padding.medium / 2)
+
+        text: qsTr("↑ ↓ or scroll to change")
+        color: Colours.palette.m3onSurfaceVariant
+        font: Tokens.font.title.builders.medium.scale(root.centerScale * 0.55).build()
+        opacity: hover.hovered ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 150
+            }
+        }
+    }
 }

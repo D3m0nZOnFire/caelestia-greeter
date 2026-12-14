@@ -7,28 +7,54 @@ set -eu
 src=$(cd "$(dirname "$0")" && pwd)
 owner=${SUDO_USER:?run via sudo so the sync dir can be owned by your user}
 
-pacman -S --needed --noconfirm greetd
-
 # Greeter files: the installed Caelestia shell, minus its entry point, plus our overlay.
 # Re-run after a caelestia-shell update to pick up upstream changes.
 base=/etc/xdg/quickshell/caelestia
 [ -d "$base" ] || { echo "caelestia-shell not found at $base" >&2; exit 1; }
+
+# Refuse to replace a working greeter with one that cannot load on this caelestia-shell.
+# Nothing has been changed at this point.
+if ! sh "$src/check-compat.sh" "$base"; then
+    if [ "${CAELESTIA_GREETER_FORCE:-0}" = 1 ]; then
+        echo "Continuing anyway because CAELESTIA_GREETER_FORCE=1." >&2
+    else
+        echo "Nothing was changed. This greeter needs updating for your caelestia-shell;" >&2
+        echo "set CAELESTIA_GREETER_FORCE=1 to install anyway." >&2
+        exit 1
+    fi
+fi
+
+pacman -S --needed --noconfirm greetd
+
 dst=/etc/caelestia-greeter
 saved=$(mktemp)
 [ -f "$dst/local.lua" ] && cp "$dst/local.lua" "$saved"
 rm -rf "$dst"
 cp -r "$base" "$dst"
 rm -f "$dst/shell.qml"
+# patch FILE... SED-EXPR PATTERN: apply a sed edit to caelestia-shell's files, and say so when
+# PATTERN is not found (upstream changed that code, so the edit does nothing) instead of
+# failing silently.
+patch() {
+    expr=$1 pattern=$2
+    shift 2
+    if grep -qs -- "$pattern" "$@"; then
+        sed -i "$expr" "$@"
+    else
+        echo "warning: patch '$pattern' did not match; caelestia-shell may have changed it." >&2
+    fi
+}
+
 # The lock widgets type their pam property as Pam; GreetAuth is a duck-typed stand-in
-sed -i 's/property Pam pam/property var pam/' "$dst"/modules/lock/*.qml "$dst"/modules/lock/center/*.qml
+patch 's/property Pam pam/property var pam/' 'property Pam pam' "$dst"/modules/lock/*.qml "$dst"/modules/lock/center/*.qml
 # The field is capped at 80% of the column, which is narrower than the placeholder in
 # Caelestia's wide font; let the cap grow to fit it
-sed -i 's/const w = centerWidth \* 0\.8;/const w = Math.max(centerWidth * 0.8, inputField.placeholderWidth + iconWrapper.implicitWidth + enterButton.implicitWidth + input.spacing * 2 + Tokens.padding.medium * 2);/' "$dst/modules/lock/center/PasswordInput.qml"
+patch 's/const w = centerWidth \* 0\.8;/const w = Math.max(centerWidth * 0.8, inputField.placeholderWidth + iconWrapper.implicitWidth + enterButton.implicitWidth + input.spacing * 2 + Tokens.padding.medium * 2);/' 'const w = centerWidth \* 0\.8;' "$dst/modules/lock/center/PasswordInput.qml"
 # ...and its measured width comes out slightly short of the rendered text
-sed -i 's/inputField\.placeholderWidth/(inputField.placeholderWidth * 1.1)/g' "$dst/modules/lock/center/PasswordInput.qml"
+patch 's/inputField\.placeholderWidth/(inputField.placeholderWidth * 1.1)/g' 'inputField\.placeholderWidth' "$dst/modules/lock/center/PasswordInput.qml"
 cp -r "$src/modules/greeter" "$dst/modules/"
 install -m 644 "$src/shell.qml" "$src/hyprland.lua" "$dst/"
-install -m 755 "$src/sync.sh" "$dst/"
+install -m 755 "$src/sync.sh" "$src/scan-sessions.sh" "$src/greetd/greeter-session.sh" "$dst/"
 # Machine-specific settings: ./local.lua wins, then the previous install's, then the example
 if [ -f "$src/local.lua" ]; then
     install -m 644 "$src/local.lua" "$dst/local.lua"
@@ -75,3 +101,7 @@ echo "Installed. To switch from SDDM to greetd (takes effect on reboot):"
 echo "  sudo systemctl disable sddm && sudo systemctl enable greetd"
 echo "To go back from a TTY (Ctrl+Alt+F2):"
 echo "  sudo systemctl disable greetd && sudo systemctl enable sddm"
+echo "Optional: check that the greeter loads, as your normal user in a Wayland session:"
+echo "  $src/smoke-test.sh"
+echo "If the graphical greeter ever fails to start, greetd falls back to a text login;"
+echo "the reason is in /var/cache/caelestia-greeter/greeter.log."

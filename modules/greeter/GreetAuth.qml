@@ -63,41 +63,54 @@ Scope {
     // Colon-separated, earlier directories win when two files share a name
     readonly property var sessionDirs: (Quickshell.env("CAELESTIA_GREETER_SESSIONS_DIR") || "/usr/local/share/wayland-sessions:/usr/share/wayland-sessions").split(":").filter(d => d)
 
-    // Prints "<file>\t<Name>\t<Exec>" for every visible session entry in the directories given.
-    // Entries whose command isn't installed are printed as "!\t<file>\t<Name>\t<Exec>" instead.
-    readonly property string scanScript: `
-tab=$(printf '\\t')
-for d in "$@"; do
-  for f in "$d"/*.desktop; do
-    [ -f "$f" ] || continue
-    awk '
-      /^\\[/ { sec = $0; next }
-      sec != "[Desktop Entry]" { next }
-      /^Name=/ && n == "" { n = substr($0, 6) }
-      /^Exec=/ && e == "" { e = substr($0, 6) }
-      /^(Hidden|NoDisplay)=true/ { h = 1 }
-      END { if (n != "" && e != "" && !h) print FILENAME "\\t" n "\\t" e }
-    ' "$f" | while IFS="$tab" read -r file name cmd; do
-      set -f
-      set -- $cmd
-      if command -v "$1" >/dev/null 2>&1; then
-        printf '%s\\t%s\\t%s\\n' "$file" "$name" "$cmd"
-      else
-        printf '!\\t%s\\t%s\\t%s\\n' "$file" "$name" "$cmd"
-      fi
-    done
-  done
-done
-`
+    // Splits a .desktop Exec line into arguments the way the Desktop Entry spec describes:
+    // arguments are separated by spaces, double quotes group words (with \" \` \$ \\ as escapes
+    // inside them), %% is a literal % and any other %x field code (%u, %f, ...) is dropped.
+    // <splitExec>
+    function splitExec(exec) {
+        const args = [];
+        let cur = "";
+        let inQuote = false;
+        const push = () => {
+            if (cur !== "")
+                args.push(cur);
+            cur = "";
+        };
+        for (let i = 0; i < exec.length; i++) {
+            const c = exec[i];
+            if (inQuote) {
+                if (c === "\\" && i + 1 < exec.length && "\"`$\\".indexOf(exec[i + 1]) >= 0)
+                    cur += exec[++i];
+                else if (c === "\"")
+                    inQuote = false;
+                else
+                    cur += c;
+            } else if (c === "\"") {
+                inQuote = true;
+            } else if (c === " " || c === "\t") {
+                push();
+            } else if (c === "%") {
+                if (exec[i + 1] === "%")
+                    cur += "%";
+                if (i + 1 < exec.length)
+                    i++;
+            } else {
+                cur += c;
+            }
+        }
+        push();
+        return args;
+    }
+    // </splitExec>
 
+    // Parses the output of scan-sessions.sh (see that file for the format)
     function parseSessions(output: string): void {
         const rows = output.split("\n").map(l => l.split("\t")).filter(f => f.length >= 3);
-        const skipped = rows.filter(f => f[0] === "!").map(f => `${f[2]} (${f[3]?.trim().split(/\s+/)[0]})`);
+        const skipped = rows.filter(f => f[0] === "!").map(f => `${f[2]} (${splitExec(f.slice(3).join("\t"))[0]})`);
         const all = rows.filter(f => f[0] !== "!").map(f => ({
                     id: f[0].split("/").pop().replace(/\.desktop$/, ""),
                     name: f[1],
-                    // Field codes (%u, %f, ...) make no sense for a session; arguments are split on whitespace
-                    command: f.slice(2).join("\t").replace(/%[a-zA-Z%]/g, "").trim().split(/\s+/)
+                    command: splitExec(f.slice(2).join("\t"))
                 })).filter(s => s.name && s.command[0]);
         sessions = all.filter((s, i) => all.findIndex(o => o.id === s.id) === i);
         console.info(`[greeter] found ${sessions.length} session(s) in ${sessionDirs.join(":")}: ${sessions.map(s => s.name).join(", ") || "none"}`);
@@ -309,7 +322,7 @@ done
 
     Process {
         running: true
-        command: ["sh", "-c", root.scanScript, "sh"].concat(root.sessionDirs)
+        command: ["sh", Quickshell.shellPath("scan-sessions.sh")].concat(root.sessionDirs)
 
         stdout: StdioCollector {
             onStreamFinished: root.parseSessions(text)
