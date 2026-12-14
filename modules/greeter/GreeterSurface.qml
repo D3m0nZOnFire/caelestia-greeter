@@ -169,27 +169,6 @@ PanelWindow {
         }
     }
 
-    // Mouse wheel anywhere on the main screen switches sessions: one step per wheel notch, so a
-    // touchpad's stream of small scroll events doesn't spin through the list
-    Item {
-        anchors.fill: parent
-        enabled: root.primary
-
-        WheelHandler {
-            property real accumulated
-
-            onWheel: event => {
-                // TEMPORARY: shows in the terminal whether wheel events arrive at all
-                console.info(`[greeter] wheel ${event.angleDelta.y}`);
-                accumulated += event.angleDelta.y;
-                while (Math.abs(accumulated) >= 120) {
-                    root.pam.selectSession(accumulated > 0 ? -1 : 1);
-                    accumulated -= accumulated > 0 ? 120 : -120;
-                }
-            }
-        }
-    }
-
     Item {
         id: background
 
@@ -270,6 +249,28 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.max(implicitWidth, centerWidth)
                 lock: root
+            }
+        }
+    }
+
+    // Mouse wheel anywhere on any screen switches sessions: one step per wheel notch, so a
+    // touchpad's stream of small scroll events doesn't spin through the list. Declared last so it
+    // is on top; it takes no buttons, so clicks still reach what is underneath.
+    MouseArea {
+        property real accumulated
+
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+
+        // TEMPORARY logging: shows whether the pointer and wheel events reach the greeter at all
+        onEntered: console.info(`[greeter] pointer entered the surface on ${root.screen?.name}`)
+        onWheel: wheel => {
+            console.info(`[greeter] wheel ${wheel.angleDelta.y}`);
+            accumulated += wheel.angleDelta.y;
+            while (Math.abs(accumulated) >= 120) {
+                root.pam.selectSession(accumulated > 0 ? -1 : 1);
+                accumulated -= accumulated > 0 ? 120 : -120;
             }
         }
     }
