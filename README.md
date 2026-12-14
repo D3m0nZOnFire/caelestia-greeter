@@ -88,6 +88,7 @@ your username, and keeps it on reinstall. To keep it in your checkout instead, p
   command, until you have logged in once (after that, the last session is remembered).
 - `CAELESTIA_GREETER_SESSIONS_DIR`: colon-separated directories to look for session `.desktop` files
   (default `/usr/local/share/wayland-sessions:/usr/share/wayland-sessions`; earlier ones win).
+- `CAELESTIA_GREETER_POWER`: set to `0` to hide the power buttons (see [Power buttons](#power-buttons)).
 - `CAELESTIA_GREETER_AVATAR_SHAPE`: avatar shape, a [Material shape](https://m3.material.io/styles/shape/overview) name such as `Cookie9Sided` (default) or `Square`. Give several, comma separated, to pick one at random on each start.
 
 Keyboard layout and other Hyprland options are in `hyprland.lua`. Num Lock is on by default
@@ -117,6 +118,28 @@ The session's `Exec` line is split the way the Desktop Entry spec describes: dou
 words (`sh -c "echo hi"`, `"/path with spaces/session"`) and field codes such as `%u` are dropped.
 Anything beyond that, like environment-variable assignments or pipes, needs an `env` or `sh -c`
 wrapper. X11 sessions (`/usr/share/xsessions`) are not listed.
+
+## Power buttons
+
+Power off, restart and sleep buttons sit in the bottom-right corner of the main screen. Each needs
+a second click within three seconds ("Click again to power off"), so a stray click can't switch
+the machine off. They run `systemctl poweroff`, `reboot` or `suspend` as the `greeter` user, which
+logind normally allows for the active local session. If your system refuses (for example while
+another user is still logged in on a different seat or VT), the button shows "Not allowed to ..."
+and nothing happens; a polkit rule can grant it, for example in
+`/etc/polkit-1/rules.d/50-caelestia-greeter-power.rules`:
+
+```js
+polkit.addRule(function(action, subject) {
+    if (subject.user == "greeter" &&
+        /^org\.freedesktop\.login1\.(power-off|reboot|suspend)(-multiple-sessions)?$/.test(action.id)) {
+        return polkit.Result.YES;
+    }
+});
+```
+
+That rule is a system security change, so the installer does not add it for you. In the preview
+(without greetd) the buttons only log what they would do. Set `CAELESTIA_GREETER_POWER=0` to hide them.
 
 ## If the greeter fails to start
 

@@ -222,6 +222,41 @@ Scope {
         stateReset.restart();
     }
 
+    // Power actions (poweroff, reboot, suspend) for the buttons on the login screen. In preview
+    // mode (no greetd) they only log, so trying the greeter in your own session can't shut it down.
+    property string powerError
+
+    function power(action: string): void {
+        if (passwd.active || succeeded)
+            return;
+        if (testMode) {
+            console.info(`[greeter] test mode: would run systemctl ${action}`);
+            return;
+        }
+        powerError = "";
+        powerProc.command = ["systemctl", action];
+        powerProc.running = true;
+    }
+
+    Process {
+        id: powerProc
+
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                console.warn(`[greeter] systemctl ${command[1]} failed with exit code ${exitCode}`);
+                root.powerError = qsTr("Not allowed to %1 from the login screen").arg(command[1]);
+                powerErrorTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: powerErrorTimer
+
+        interval: 6000
+        onTriggered: root.powerError = ""
+    }
+
     // Called by the surface once the exit animation is done
     function launch(): void {
         lastUserFile.setText(user);

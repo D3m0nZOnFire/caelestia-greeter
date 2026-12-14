@@ -25,6 +25,9 @@ hl.env("CAELESTIA_GREETER_USER", "@USER@")
 -- Where to look for session .desktop files (colon-separated; earlier directories win).
 -- hl.env("CAELESTIA_GREETER_SESSIONS_DIR", "/usr/local/share/wayland-sessions:/usr/share/wayland-sessions")
 
+-- Hide the power off / restart / sleep buttons in the bottom-right corner.
+-- hl.env("CAELESTIA_GREETER_POWER", "0")
+
 -- Avatar shape: a MaterialShape name, or several separated by commas to pick one at random
 -- on each start (default Cookie9Sided). E.g. Square, Cookie7Sided, Cookie12Sided, Sunny, Gem.
 -- hl.env("CAELESTIA_GREETER_AVATAR_SHAPE", "Cookie7Sided,Cookie9Sided,Cookie12Sided")

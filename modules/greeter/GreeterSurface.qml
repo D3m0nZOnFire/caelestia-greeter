@@ -253,6 +253,18 @@ PanelWindow {
         }
     }
 
+    // CAELESTIA_GREETER_POWER=0 hides the power buttons
+    PowerButtons {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.extraLargeIncreased
+
+        visible: root.primary && !["0", "false", "no"].includes((Quickshell.env("CAELESTIA_GREETER_POWER") ?? "").toLowerCase())
+        // Fades in with the card, and out when logging in
+        opacity: content.opacity
+        auth: root.pam
+    }
+
     // Mouse wheel anywhere on any screen switches sessions: one step per wheel notch, so a
     // touchpad's stream of small scroll events doesn't spin through the list. Declared last so it
     // is on top; it takes no buttons, so clicks still reach what is underneath.
