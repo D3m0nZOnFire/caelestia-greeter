@@ -120,10 +120,14 @@ done
             const i = sessions.findIndex(match);
             if (i >= 0) {
                 sessionIndex = i;
+                if (sessions.length > 1)
+                    console.info(`[greeter] preselected "${sessions[i].id}" for user "${user}" (remembered: ${last ?? "none"}, configured: ${configured})`);
                 return;
             }
         }
         sessionIndex = 0;
+        if (sessions.length > 1)
+            console.info(`[greeter] preselected first session for user "${user}" (remembered: ${last ?? "none"}, known: ${Object.keys(lastSessions).join(",") || "none"})`);
     }
 
     readonly property QtObject passwd: QtObject {
