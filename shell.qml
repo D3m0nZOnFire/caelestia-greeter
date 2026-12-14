@@ -2,7 +2,6 @@
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 
-import "modules"
 import "modules/greeter"
 import QtQuick
 import Quickshell
@@ -25,8 +24,11 @@ ShellRoot {
 
     settings.watchFiles: false
 
-    // Caelestia's bundled UI font (the lock widgets measure text with it)
-    GSFLoader {}
+    // Caelestia's bundled UI font (the lock widgets measure text with it). Loaded the same way
+    // as in caelestia-shell's own shell.qml; older releases used a GSFLoader component for this.
+    FontLoader {
+        source: Quickshell.shellPath("assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf")
+    }
 
     GreetAuth {
         id: auth
