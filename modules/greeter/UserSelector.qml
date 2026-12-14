@@ -5,11 +5,12 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import M3Shapes
+import Caelestia
 import Caelestia.Config
+import Caelestia.Multimedia
 import qs.components
 import qs.components.controls
 import qs.components.effects
-import qs.components.images
 import qs.services
 
 // Avatar + name of the selected user, with arrows to switch when there are several.
@@ -49,7 +50,7 @@ ColumnLayout {
             // Slightly smaller below 1440p so the session selector fits under the password field
             implicitWidth: Math.round(root.centerWidth * (root.multiple ? 0.55 : 0.7) * (root.centerScale < 1 ? 0.75 : 1))
             implicitHeight: {
-                shape.height; // Force update when shape height changes
+                CUtils.dependency(shape.height); // Force update when shape height changes
                 return shape.pathBounds().height;
             }
 
@@ -71,16 +72,16 @@ ColumnLayout {
                 text: "person"
                 color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.size(avatar.implicitWidth / 3).build()
-                visible: accountIcon.status !== Image.Ready && face.status !== Image.Ready
+                visible: !accountIcon.ready && !face.ready
             }
 
             // ~/.face of the user whose theme is synced (see sync.sh)
-            CachingImage {
+            Visual {
                 id: face
 
                 anchors.fill: shape
-                path: faceProbe.exists ? faceProbe.path : ""
-                visible: accountIcon.status !== Image.Ready
+                source: faceProbe.exists ? faceProbe.path : ""
+                visible: !accountIcon.ready
 
                 layer.enabled: true
                 layer.effect: Mask {
@@ -89,11 +90,11 @@ ColumnLayout {
             }
 
             // Standard per-user avatar, readable by the greeter
-            CachingImage {
+            Visual {
                 id: accountIcon
 
                 anchors.fill: shape
-                path: iconProbe.exists ? iconProbe.path : ""
+                source: iconProbe.exists ? iconProbe.path : ""
 
                 layer.enabled: true
                 layer.effect: Mask {

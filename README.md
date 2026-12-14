@@ -11,7 +11,7 @@ lock-screen widgets from the installed `caelestia-shell` package, swapping PAM f
 
 ## Requirements
 
-- Arch Linux with `caelestia-shell`, `quickshell` and Hyprland (Lua config, `start-hyprland`)
+- Arch Linux with `caelestia-shell` 2.6 or newer, `quickshell` and Hyprland (Lua config, `start-hyprland`)
 - `greetd` (installed by the installer)
 
 ## Install

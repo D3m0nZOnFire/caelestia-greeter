@@ -6,8 +6,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Multimedia
 import qs.components
-import qs.components.images
 import qs.services
 import qs.modules.lock
 
@@ -184,9 +184,11 @@ PanelWindow {
             blurMultiplier: 1
         }
 
-        CachingImage {
+        // Still frame only: no need to play an animated wallpaper at the login screen
+        Visual {
             anchors.fill: parent
-            path: Wallpapers.current
+            source: Wallpapers.current
+            playing: false
         }
     }
 
