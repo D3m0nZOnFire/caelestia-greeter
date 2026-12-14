@@ -169,6 +169,27 @@ PanelWindow {
         }
     }
 
+    // Mouse wheel anywhere on the main screen switches sessions: one step per wheel notch, so a
+    // touchpad's stream of small scroll events doesn't spin through the list
+    Item {
+        anchors.fill: parent
+        enabled: root.primary
+
+        WheelHandler {
+            property real accumulated
+
+            onWheel: event => {
+                // TEMPORARY: shows in the terminal whether wheel events arrive at all
+                console.info(`[greeter] wheel ${event.angleDelta.y}`);
+                accumulated += event.angleDelta.y;
+                while (Math.abs(accumulated) >= 120) {
+                    root.pam.selectSession(accumulated > 0 ? -1 : 1);
+                    accumulated -= accumulated > 0 ? 120 : -120;
+                }
+            }
+        }
+    }
+
     Item {
         id: background
 
