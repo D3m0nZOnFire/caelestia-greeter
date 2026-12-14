@@ -133,7 +133,8 @@ done
             root.start();
         }
     }
-    // Fingerprint/howdy are not supported in the greeter; stubs keep the shared UI happy
+    // Fingerprint and face unlock are not supported in the greeter; stubs keep the shared UI happy.
+    // caelestia-shell 2.6 renamed howdy to face and added errorMessage / passwordErrorMessage.
     readonly property QtObject fprint: QtObject {
         property bool available
         property bool active
@@ -141,17 +142,20 @@ done
         property int state
         property int tries
         property string message
+        property string errorMessage
     }
-    readonly property QtObject howdy: QtObject {
+    readonly property QtObject face: QtObject {
         property bool available
         property bool active
         property bool canAttempt
         property int state
         property int tries
         property string message
+        property string errorMessage
     }
 
     property string lockMessage
+    property string passwordErrorMessage
     property int state
     property string buffer
     property bool succeeded
@@ -194,6 +198,7 @@ done
     function fail(res: int, message: string): void {
         passwd.active = false;
         passwd.message = message;
+        passwordErrorMessage = message;
         buffer = "";
         state = res;
         flashMsg();
