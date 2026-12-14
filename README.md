@@ -98,8 +98,10 @@ user's colours and wallpaper on the login screen.
 Every Wayland session installed on the system is listed (the `*.desktop` files in
 `/usr/share/wayland-sessions`, which Hyprland, Sway, KDE Plasma (Wayland) and others install). With
 more than one, a small session selector appears under the password field: switch with ↑/↓ or the
-arrows next to the name. The last session used is preselected (stored in
-`/var/cache/caelestia-greeter/last-session`). Entries marked `Hidden` or `NoDisplay` are skipped.
+arrows next to the name. Each user's last session is remembered and preselected when you switch to
+them (stored in `/var/cache/caelestia-greeter/last-session`, one `user<TAB>session` per line).
+Entries marked `Hidden` or `NoDisplay` are skipped, and so are entries whose command isn't installed
+(a leftover `.desktop` file from a removed package); those are noted in the greeter's log.
 
 The session's `Exec` line is split on whitespace, so entries that rely on shell quoting won't
 work. X11 sessions (`/usr/share/xsessions`) are not listed.

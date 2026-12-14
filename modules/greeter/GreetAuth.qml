@@ -34,6 +34,8 @@ Scope {
         buffer = "";
         passwd.message = "";
         state = Pam.None;
+        // Each user gets their own last session back
+        pickInitialSession();
     }
 
     function pickInitialUser(): void {
@@ -41,10 +43,12 @@ Scope {
             const i = users.findIndex(u => u.name === name);
             if (i >= 0) {
                 userIndex = i;
+                pickInitialSession();
                 return;
             }
         }
         userIndex = 0;
+        pickInitialSession();
     }
 
     // Wayland sessions from .desktop files: [{ id, name, command }].
@@ -53,13 +57,16 @@ Scope {
     property int sessionIndex: 0
     readonly property var currentSession: sessions[sessionIndex] ?? null
     readonly property var launchCommand: currentSession?.command ?? sessionCommand
-    property string lastSession
+    // Last session used by each user: { user: sessionId }
+    property var lastSessions: ({})
 
     // Colon-separated, earlier directories win when two files share a name
     readonly property var sessionDirs: (Quickshell.env("CAELESTIA_GREETER_SESSIONS_DIR") || "/usr/local/share/wayland-sessions:/usr/share/wayland-sessions").split(":").filter(d => d)
 
-    // Prints "<file>\t<Name>\t<Exec>" for every visible session entry in the directories given
+    // Prints "<file>\t<Name>\t<Exec>" for every visible session entry in the directories given.
+    // Entries whose command isn't installed are printed as "!\t<file>\t<Name>\t<Exec>" instead.
     readonly property string scanScript: `
+tab=$(printf '\\t')
 for d in "$@"; do
   for f in "$d"/*.desktop; do
     [ -f "$f" ] || continue
@@ -70,13 +77,23 @@ for d in "$@"; do
       /^Exec=/ && e == "" { e = substr($0, 6) }
       /^(Hidden|NoDisplay)=true/ { h = 1 }
       END { if (n != "" && e != "" && !h) print FILENAME "\\t" n "\\t" e }
-    ' "$f"
+    ' "$f" | while IFS="$tab" read -r file name cmd; do
+      set -f
+      set -- $cmd
+      if command -v "$1" >/dev/null 2>&1; then
+        printf '%s\\t%s\\t%s\\n' "$file" "$name" "$cmd"
+      else
+        printf '!\\t%s\\t%s\\t%s\\n' "$file" "$name" "$cmd"
+      fi
+    done
   done
 done
 `
 
     function parseSessions(output: string): void {
-        const all = output.split("\n").map(l => l.split("\t")).filter(f => f.length >= 3).map(f => ({
+        const rows = output.split("\n").map(l => l.split("\t")).filter(f => f.length >= 3);
+        const skipped = rows.filter(f => f[0] === "!").map(f => `${f[2]} (${f[3]?.trim().split(/\s+/)[0]})`);
+        const all = rows.filter(f => f[0] !== "!").map(f => ({
                     id: f[0].split("/").pop().replace(/\.desktop$/, ""),
                     name: f[1],
                     // Field codes (%u, %f, ...) make no sense for a session; arguments are split on whitespace
@@ -84,6 +101,8 @@ done
                 })).filter(s => s.name && s.command[0]);
         sessions = all.filter((s, i) => all.findIndex(o => o.id === s.id) === i);
         console.info(`[greeter] found ${sessions.length} session(s) in ${sessionDirs.join(":")}: ${sessions.map(s => s.name).join(", ") || "none"}`);
+        if (skipped.length)
+            console.info(`[greeter] skipped, command not found: ${skipped.join(", ")}`);
         pickInitialSession();
     }
 
@@ -93,10 +112,11 @@ done
         sessionIndex = (sessionIndex + offset + sessions.length) % sessions.length;
     }
 
-    // Last session used, else the one matching CAELESTIA_GREETER_SESSION, else the first
+    // The current user's last session, else the one matching CAELESTIA_GREETER_SESSION, else the first
     function pickInitialSession(): void {
         const configured = sessionCommand[0] ?? "";
-        for (const match of [s => s.id === lastSession, s => s.command[0] === configured]) {
+        const last = lastSessions[user];
+        for (const match of [s => s.id === last, s => s.command[0] === configured]) {
             const i = sessions.findIndex(match);
             if (i >= 0) {
                 sessionIndex = i;
@@ -183,8 +203,12 @@ done
     // Called by the surface once the exit animation is done
     function launch(): void {
         lastUserFile.setText(user);
-        if (currentSession)
-            lastSessionFile.setText(currentSession.id);
+        if (currentSession) {
+            const next = Object.assign({}, lastSessions);
+            next[user] = currentSession.id;
+            lastSessions = next;
+            lastSessionFile.setText(Object.keys(next).map(u => `${u}\t${next[u]}`).join("\n") + "\n");
+        }
         if (testMode) {
             console.info(`[greeter] test mode: would launch ${JSON.stringify(launchCommand)} as ${user}`);
             Qt.quit();
@@ -253,7 +277,8 @@ done
         }
     }
 
-    // Remembers the last session picked; same cache dir as last-user
+    // Remembers the last session each user picked, one "<user>\t<session id>" per line;
+    // same cache dir as last-user
     FileView {
         id: lastSessionFile
 
@@ -262,7 +287,13 @@ done
         blockWrites: true
         printErrors: false
         onLoaded: {
-            root.lastSession = text().trim();
+            const map = {};
+            for (const line of text().split("\n")) {
+                const [name, id] = line.split("\t");
+                if (name && id)
+                    map[name] = id.trim();
+            }
+            root.lastSessions = map;
             root.pickInitialSession();
         }
     }
