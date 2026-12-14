@@ -261,12 +261,8 @@ PanelWindow {
 
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
-        hoverEnabled: true
 
-        // TEMPORARY logging: shows whether the pointer and wheel events reach the greeter at all
-        onEntered: console.info(`[greeter] pointer entered the surface on ${root.screen?.name}`)
         onWheel: wheel => {
-            console.info(`[greeter] wheel ${wheel.angleDelta.y}`);
             accumulated += wheel.angleDelta.y;
             while (Math.abs(accumulated) >= 120) {
                 root.pam.selectSession(accumulated > 0 ? -1 : 1);
