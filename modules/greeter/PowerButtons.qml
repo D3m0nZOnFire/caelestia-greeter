@@ -60,7 +60,7 @@ RowLayout {
         IconButton {
             required property var modelData
 
-            type: IconButton.Filled
+            type: IconButton.Text
             icon: modelData.icon
             enabled: !root.auth.passwd.active && !root.auth.succeeded
             onClicked: root.activate(modelData.action)
