@@ -169,6 +169,18 @@ checked against your own account and the session launch is only logged. Set
 - No "switch user" while logged in: greetd runs one session at a time.
 - No fingerprint / face unlock.
 
+## Development
+
+The scripts and the Exec-line parser have tests that run without Quickshell, greetd or a
+Wayland session (they use fakes for `qs`, `pacman`, `agreety` and `start-hyprland`):
+
+```sh
+sh tests/run.sh
+```
+
+The same tests run on every push through GitHub Actions. The QML itself can only be checked
+by running it: use `./smoke-test.sh` after installing.
+
 ## Credits
 
 All of the visual design and the lock-screen widgets come from
