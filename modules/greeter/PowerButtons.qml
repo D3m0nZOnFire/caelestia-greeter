@@ -18,17 +18,17 @@ RowLayout {
     readonly property var actions: [
         {
             action: "poweroff",
-            icon: "power_settings_new",
+            icon: "mode_off_on",
             confirm: qsTr("Click again to power off")
         },
         {
             action: "reboot",
-            icon: "restart_alt",
+            icon: "autorenew",
             confirm: qsTr("Click again to restart")
         },
         {
             action: "suspend",
-            icon: "bedtime",
+            icon: "dark_mode",
             confirm: qsTr("Click again to sleep")
         }
     ]
@@ -60,7 +60,7 @@ RowLayout {
         IconButton {
             required property var modelData
 
-            type: IconButton.Text
+            type: IconButton.Filled
             icon: modelData.icon
             enabled: !root.auth.passwd.active && !root.auth.succeeded
             onClicked: root.activate(modelData.action)
