@@ -91,8 +91,22 @@ your username, and keeps it on reinstall. To keep it in your checkout instead, p
 - `CAELESTIA_GREETER_POWER`: set to `0` to hide the power buttons (see [Power buttons](#power-buttons)).
 - `CAELESTIA_GREETER_AVATAR_SHAPE`: avatar shape, a [Material shape](https://m3.material.io/styles/shape/overview) name such as `Cookie9Sided` (default) or `Square`. Give several, comma separated, to pick one at random on each start.
 
-Keyboard layout and other Hyprland options are in `hyprland.lua`. Num Lock is on by default
-(`numlock_by_default`); set it to `false` there if you don't want that.
+## Keyboard layout
+
+The login screen uses the `us` layout unless `/etc/caelestia-greeter/local.lua` says otherwise:
+
+```lua
+greeter_keyboard = { layout = "us,my", variant = "", options = "grp:alt_shift_toggle" }
+```
+
+`layout`, `variant` and `options` are the same as `kb_layout`, `kb_variant` and `kb_options` in
+Hyprland. With more than one layout, the current one is shown in the bottom-left corner (click it
+to switch to the next one; `options` can add a shortcut such as Alt+Shift). With a single layout
+the indicator is hidden. Caelestia's own message about Caps Lock / Num Lock / a non-default layout
+is shown above the password field as on the lock screen.
+
+Other Hyprland options are in `hyprland.lua`. Num Lock is on by default (`numlock_by_default`);
+set it to `false` there if you don't want that.
 
 ## Users
 

@@ -265,6 +265,16 @@ PanelWindow {
         auth: root.pam
     }
 
+    // Only shown when local.lua gives the keyboard more than one layout
+    KeyboardLayout {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.extraLargeIncreased
+
+        visible: root.primary && layoutCount > 1
+        opacity: content.opacity
+    }
+
     // Mouse wheel anywhere on any screen switches sessions: one step per wheel notch, so a
     // touchpad's stream of small scroll events doesn't spin through the list. Declared last so it
     // is on top; it takes no buttons, so clicks still reach what is underneath.
