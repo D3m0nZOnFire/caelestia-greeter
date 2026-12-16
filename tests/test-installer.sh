@@ -7,8 +7,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 echo "-- the patch helper"
-sed -n '/^patch() {/,/^}/p' "$root/install.sh" > "$tmp/patch-fn.sh"
-check "the helper was found in install.sh" "1" "$(grep -c '^patch() {' "$tmp/patch-fn.sh")"
+sed -n '/^patch() {/,/^}/p' "$root/build-greeter.sh" > "$tmp/patch-fn.sh"
+check "the helper was found in build-greeter.sh" "1" "$(grep -c '^patch() {' "$tmp/patch-fn.sh")"
 
 printf 'property Pam pam\nother line\n' > "$tmp/a.qml"
 printf 'required property Pam pam\n' > "$tmp/b.qml"
@@ -28,10 +28,12 @@ check "and leaves the file alone" "nothing relevant here" "$(cat "$tmp/c.qml")"
 
 echo "-- installed files"
 installer=$(cat "$root/install.sh")
-for f in scan-sessions.sh greeter-session.sh sync.sh; do
-    check_contains "install.sh installs $f" "$f" "$installer"
+for f in scan-sessions.sh greeter-session.sh sync.sh check-compat.sh build-greeter.sh refresh.sh; do
+    check_contains "install.sh stages $f" "$f" "$installer"
 done
-check_contains "install.sh installs the greeter overlay" 'modules/greeter' "$installer"
+check_contains "install.sh stages the greeter overlay" '/modules' "$installer"
+check_contains "install.sh builds through build-greeter.sh" 'build-greeter.sh' "$installer"
+check_contains "install.sh offers the pacman hook" '--pacman-hook' "$installer"
 check_contains "install.sh runs the compatibility check" 'check-compat.sh' "$installer"
 
 echo "-- references between files"
@@ -40,7 +42,7 @@ check "greetd runs the wrapper from /etc/caelestia-greeter" "/etc/caelestia-gree
 check_contains "GreetAuth.qml runs scan-sessions.sh" 'scan-sessions.sh' "$(cat "$root/modules/greeter/GreetAuth.qml")"
 
 echo "-- scripts are executable and parse"
-for f in install.sh check-compat.sh smoke-test.sh scan-sessions.sh greetd/greeter-session.sh sync.sh; do
+for f in install.sh build-greeter.sh refresh.sh check-compat.sh smoke-test.sh scan-sessions.sh greetd/greeter-session.sh sync.sh; do
     [ -x "$root/$f" ] && perms=executable || perms="not executable"
     check "$f is executable" "executable" "$perms"
     if sh -n "$root/$f" 2> "$tmp/syntax"; then syntax=ok; else syntax=$(cat "$tmp/syntax"); fi

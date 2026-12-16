@@ -169,6 +169,24 @@ checked against your own account and the session launch is only logged. Set
 - No "switch user" while logged in: greetd runs one session at a time.
 - No fingerprint / face unlock.
 
+## Keeping up with caelestia-shell updates
+
+The greeter is built from your installed caelestia-shell, so after an update it has to be
+rebuilt. Either re-run `sudo ./install.sh`, or install a pacman hook once and forget about it:
+
+```sh
+sudo ./install.sh --pacman-hook
+```
+
+After every install or upgrade of `caelestia-shell`, the hook runs
+`/etc/caelestia-greeter/refresh.sh` as root. It rebuilds the greeter from the new version and
+keeps your `local.lua`. If the new caelestia-shell no longer has what the greeter needs, it
+changes nothing and prints why, so a working login screen is never replaced by a broken one.
+Remove the hook with `sudo rm /etc/pacman.d/hooks/caelestia-greeter.hook`.
+
+The hook is opt-in because it runs a script as root during package updates; the script lives
+in `/etc/caelestia-greeter`, which only root can write to.
+
 ## Development
 
 The scripts and the Exec-line parser have tests that run without Quickshell, greetd or a
