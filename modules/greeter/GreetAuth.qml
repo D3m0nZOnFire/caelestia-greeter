@@ -113,9 +113,8 @@ Scope {
                     command: splitExec(f.slice(2).join("\t"))
                 })).filter(s => s.name && s.command[0]);
         sessions = all.filter((s, i) => all.findIndex(o => o.id === s.id) === i);
-        console.info(`[greeter] found ${sessions.length} session(s) in ${sessionDirs.join(":")}: ${sessions.map(s => s.name).join(", ") || "none"}`);
-        if (skipped.length)
-            console.info(`[greeter] skipped, command not found: ${skipped.join(", ")}`);
+        // One line, kept in greeter.log: the first thing to check when a session is missing
+        console.info(`[greeter] sessions: ${sessions.map(s => s.name).join(", ") || "none"}` + (skipped.length ? ` (not installed: ${skipped.join(", ")})` : ""));
         pickInitialSession();
     }
 
@@ -133,14 +132,10 @@ Scope {
             const i = sessions.findIndex(match);
             if (i >= 0) {
                 sessionIndex = i;
-                if (sessions.length > 1)
-                    console.info(`[greeter] preselected "${sessions[i].id}" for user "${user}" (remembered: ${last ?? "none"}, configured: ${configured})`);
                 return;
             }
         }
         sessionIndex = 0;
-        if (sessions.length > 1)
-            console.info(`[greeter] preselected first session for user "${user}" (remembered: ${last ?? "none"}, known: ${Object.keys(lastSessions).join(",") || "none"})`);
     }
 
     readonly property QtObject passwd: QtObject {
