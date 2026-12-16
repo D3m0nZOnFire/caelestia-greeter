@@ -19,8 +19,6 @@ PanelWindow {
     required property GreetAuth pam
     required property bool primary
 
-    readonly property alias unlocking: exitAnim.running
-
     contentItem.Config.screen: screen.name
     contentItem.Tokens.screen: screen.name
 
