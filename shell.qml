@@ -15,6 +15,9 @@ import Quickshell
 //                              the matching session until one has been used
 //   CAELESTIA_GREETER_SESSIONS_DIR  colon-separated dirs with session .desktop files
 //                              (default: /usr/local/share/wayland-sessions:/usr/share/wayland-sessions)
+//   CAELESTIA_GREETER_POWER    0 hides the power buttons
+//   CAELESTIA_GREETER_AVATAR_SHAPE  avatar shape name(s), see local.lua.example
+// (Set these in /etc/caelestia-greeter/local.lua.)
 ShellRoot {
     id: root
 

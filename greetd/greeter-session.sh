@@ -22,6 +22,7 @@ touch "$started" 2>/dev/null
 start-hyprland -- --config "$dir/hyprland.lua"
 
 # Logged in (the greeter wrote last-user after the marker): let greetd start the session
+# shellcheck disable=SC3013 # -nt is not POSIX but dash and busybox both have it
 if [ "$cache/last-user" -nt "$started" ]; then
     exit 0
 fi

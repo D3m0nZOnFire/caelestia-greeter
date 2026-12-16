@@ -113,9 +113,8 @@ Scope {
                     command: splitExec(f.slice(2).join("\t"))
                 })).filter(s => s.name && s.command[0]);
         sessions = all.filter((s, i) => all.findIndex(o => o.id === s.id) === i);
-        console.info(`[greeter] found ${sessions.length} session(s) in ${sessionDirs.join(":")}: ${sessions.map(s => s.name).join(", ") || "none"}`);
-        if (skipped.length)
-            console.info(`[greeter] skipped, command not found: ${skipped.join(", ")}`);
+        // One line, kept in greeter.log: the first thing to check when a session is missing
+        console.info(`[greeter] sessions: ${sessions.map(s => s.name).join(", ") || "none"}` + (skipped.length ? ` (not installed: ${skipped.join(", ")})` : ""));
         pickInitialSession();
     }
 
@@ -133,14 +132,10 @@ Scope {
             const i = sessions.findIndex(match);
             if (i >= 0) {
                 sessionIndex = i;
-                if (sessions.length > 1)
-                    console.info(`[greeter] preselected "${sessions[i].id}" for user "${user}" (remembered: ${last ?? "none"}, configured: ${configured})`);
                 return;
             }
         }
         sessionIndex = 0;
-        if (sessions.length > 1)
-            console.info(`[greeter] preselected first session for user "${user}" (remembered: ${last ?? "none"}, known: ${Object.keys(lastSessions).join(",") || "none"})`);
     }
 
     readonly property QtObject passwd: QtObject {
@@ -220,6 +215,41 @@ Scope {
         state = res;
         flashMsg();
         stateReset.restart();
+    }
+
+    // Power actions (poweroff, reboot, suspend) for the buttons on the login screen. In preview
+    // mode (no greetd) they only log, so trying the greeter in your own session can't shut it down.
+    property string powerError
+
+    function power(action: string): void {
+        if (passwd.active || succeeded)
+            return;
+        if (testMode) {
+            console.info(`[greeter] test mode: would run systemctl ${action}`);
+            return;
+        }
+        powerError = "";
+        powerProc.command = ["systemctl", action];
+        powerProc.running = true;
+    }
+
+    Process {
+        id: powerProc
+
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                console.warn(`[greeter] systemctl ${command[1]} failed with exit code ${exitCode}`);
+                root.powerError = qsTr("Not allowed to %1 from the login screen").arg(command[1]);
+                powerErrorTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: powerErrorTimer
+
+        interval: 6000
+        onTriggered: root.powerError = ""
     }
 
     // Called by the surface once the exit animation is done

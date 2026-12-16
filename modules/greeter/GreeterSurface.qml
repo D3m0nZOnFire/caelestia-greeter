@@ -19,8 +19,6 @@ PanelWindow {
     required property GreetAuth pam
     required property bool primary
 
-    readonly property alias unlocking: exitAnim.running
-
     contentItem.Config.screen: screen.name
     contentItem.Tokens.screen: screen.name
 
@@ -251,6 +249,28 @@ PanelWindow {
                 lock: root
             }
         }
+    }
+
+    // CAELESTIA_GREETER_POWER=0 hides the power buttons
+    PowerButtons {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.extraLargeIncreased
+
+        visible: root.primary && !["0", "false", "no"].includes((Quickshell.env("CAELESTIA_GREETER_POWER") ?? "").toLowerCase())
+        // Fades in with the card, and out when logging in
+        opacity: content.opacity
+        auth: root.pam
+    }
+
+    // Only shown when local.lua gives the keyboard more than one layout
+    KeyboardLayout {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.extraLargeIncreased
+
+        visible: root.primary && layoutCount > 1
+        opacity: content.opacity
     }
 
     // Mouse wheel anywhere on any screen switches sessions: one step per wheel notch, so a
