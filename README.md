@@ -88,25 +88,10 @@ your username, and keeps it on reinstall. To keep it in your checkout instead, p
   command, until you have logged in once (after that, the last session is remembered).
 - `CAELESTIA_GREETER_SESSIONS_DIR`: colon-separated directories to look for session `.desktop` files
   (default `/usr/local/share/wayland-sessions:/usr/share/wayland-sessions`; earlier ones win).
-- `CAELESTIA_GREETER_POWER`: set to `0` to hide the power buttons (see [Power buttons](#power-buttons)).
 - `CAELESTIA_GREETER_AVATAR_SHAPE`: avatar shape, a [Material shape](https://m3.material.io/styles/shape/overview) name such as `Cookie9Sided` (default) or `Square`. Give several, comma separated, to pick one at random on each start.
 
-## Keyboard layout
-
-The login screen uses the `us` layout unless `/etc/caelestia-greeter/local.lua` says otherwise:
-
-```lua
-greeter_keyboard = { layout = "us,my", variant = "", options = "grp:alt_shift_toggle" }
-```
-
-`layout`, `variant` and `options` are the same as `kb_layout`, `kb_variant` and `kb_options` in
-Hyprland. With more than one layout, the current one is shown in the bottom-left corner (click it
-to switch to the next one; `options` can add a shortcut such as Alt+Shift). With a single layout
-the indicator is hidden. Caelestia's own message about Caps Lock / Num Lock / a non-default layout
-is shown above the password field as on the lock screen.
-
-Other Hyprland options are in `hyprland.lua`. Num Lock is on by default (`numlock_by_default`);
-set it to `false` there if you don't want that.
+Keyboard layout and other Hyprland options are in `hyprland.lua`. Num Lock is on by default
+(`numlock_by_default`); set it to `false` there if you don't want that.
 
 ## Users
 
@@ -132,28 +117,6 @@ The session's `Exec` line is split the way the Desktop Entry spec describes: dou
 words (`sh -c "echo hi"`, `"/path with spaces/session"`) and field codes such as `%u` are dropped.
 Anything beyond that, like environment-variable assignments or pipes, needs an `env` or `sh -c`
 wrapper. X11 sessions (`/usr/share/xsessions`) are not listed.
-
-## Power buttons
-
-Power off, restart and sleep buttons sit in the bottom-right corner of the main screen. Each needs
-a second click within three seconds ("Click again to power off"), so a stray click can't switch
-the machine off. They run `systemctl poweroff`, `reboot` or `suspend` as the `greeter` user, which
-logind normally allows for the active local session. If your system refuses (for example while
-another user is still logged in on a different seat or VT), the button shows "Not allowed to ..."
-and nothing happens; a polkit rule can grant it, for example in
-`/etc/polkit-1/rules.d/50-caelestia-greeter-power.rules`:
-
-```js
-polkit.addRule(function(action, subject) {
-    if (subject.user == "greeter" &&
-        /^org\.freedesktop\.login1\.(power-off|reboot|suspend)(-multiple-sessions)?$/.test(action.id)) {
-        return polkit.Result.YES;
-    }
-});
-```
-
-That rule is a system security change, so the installer does not add it for you. In the preview
-(without greetd) the buttons only log what they would do. Set `CAELESTIA_GREETER_POWER=0` to hide them.
 
 ## If the greeter fails to start
 
@@ -182,36 +145,6 @@ checked against your own account and the session launch is only logged. Set
 - One theme for the login screen (from the user running the sync).
 - No "switch user" while logged in: greetd runs one session at a time.
 - No fingerprint / face unlock.
-
-## Keeping up with caelestia-shell updates
-
-The greeter is built from your installed caelestia-shell, so after an update it has to be
-rebuilt. Either re-run `sudo ./install.sh`, or install a pacman hook once and forget about it:
-
-```sh
-sudo ./install.sh --pacman-hook
-```
-
-After every install or upgrade of `caelestia-shell`, the hook runs
-`/etc/caelestia-greeter/refresh.sh` as root. It rebuilds the greeter from the new version and
-keeps your `local.lua`. If the new caelestia-shell no longer has what the greeter needs, it
-changes nothing and prints why, so a working login screen is never replaced by a broken one.
-Remove the hook with `sudo rm /etc/pacman.d/hooks/caelestia-greeter.hook`.
-
-The hook is opt-in because it runs a script as root during package updates; the script lives
-in `/etc/caelestia-greeter`, which only root can write to.
-
-## Development
-
-The scripts and the Exec-line parser have tests that run without Quickshell, greetd or a
-Wayland session (they use fakes for `qs`, `pacman`, `agreety` and `start-hyprland`):
-
-```sh
-sh tests/run.sh
-```
-
-The same tests run on every push through GitHub Actions. The QML itself can only be checked
-by running it: use `./smoke-test.sh` after installing.
 
 ## Credits
 
