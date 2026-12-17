@@ -4,8 +4,8 @@
 # instead of leaving you at a blank screen with greetd restarting in a loop.
 #
 # "Failed" means the greeter quit without anyone logging in. A successful login makes the
-# greeter write <cache>/last-user just before it hands over to greetd, so that file being
-# newer than the start marker below is the sign that it worked.
+# greeter create <cache>/login-ok just before it hands over to greetd; this script removes that
+# file before starting the greeter, so its existence means a login happened during this run.
 #
 # Overrides, mainly for testing: CAELESTIA_GREETER_CACHE, CAELESTIA_GREETER_DIR.
 
@@ -16,14 +16,13 @@ export XDG_CACHE_HOME=$cache
 export XDG_DATA_HOME=$cache/data
 export XDG_STATE_HOME=$cache/state
 
-started=$cache/greeter-started
-touch "$started" 2>/dev/null
+ok=$cache/login-ok
+rm -f "$ok"
 
 start-hyprland -- --config "$dir/hyprland.lua"
 
-# Logged in (the greeter wrote last-user after the marker): let greetd start the session
-# shellcheck disable=SC3013 # -nt is not POSIX but dash and busybox both have it
-if [ "$cache/last-user" -nt "$started" ]; then
+# Logged in: let greetd start the session
+if [ -e "$ok" ]; then
     exit 0
 fi
 

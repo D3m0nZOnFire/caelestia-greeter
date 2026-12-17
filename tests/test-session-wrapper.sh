@@ -8,8 +8,13 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/bin" "$tmp/cache"
-# A PATH with only our fakes, touch and sleep: a real agreety on the machine must not leak in
-for t in touch sleep; do ln -s "$(command -v $t)" "$tmp/bin/$t"; done
+# A PATH with only our fakes, rm and sleep: a real agreety on the machine must not leak in
+# (the real binaries by path: `command -v` can find a wrapper script on some machines)
+for t in rm sleep; do
+    for d in /usr/bin /bin; do
+        if [ -x "$d/$t" ]; then ln -s "$d/$t" "$tmp/bin/$t"; break; fi
+    done
+done
 cat > "$tmp/bin/agreety" <<EOF
 #!/bin/sh
 echo "\$*" > "$tmp/agreety.args"
@@ -29,28 +34,26 @@ run() {
     fi
 }
 
-echo "-- a successful login (the greeter writes last-user after it started)"
+echo "-- a successful login (the greeter creates login-ok)"
 cat > "$tmp/bin/start-hyprland" <<EOF
 #!/bin/sh
 echo "\$*" > "$tmp/hypr.args"
-sleep 1.1
-echo ace > "$tmp/cache/last-user"
+echo ace > "$tmp/cache/login-ok"
 EOF
 chmod +x "$tmp/bin/start-hyprland"
 check "hands over to greetd without fallback" "exit=0 agreety=none" "$(run)"
 check "starts Hyprland with the greeter config" "-- --config /etc/caelestia-greeter/hyprland.lua" "$(cat "$tmp/hypr.args")"
 
 echo "-- the greeter crashes, nobody ever logged in"
-rm -f "$tmp/cache/last-user" "$tmp/cache/greeter-started"
+rm -f "$tmp/cache/login-ok"
 printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/start-hyprland"
 check "falls back to a text login" "exit=0 agreety=--cmd /bin/bash" "$(run)"
 check_contains "tells the user why" "did not start" "$(cat "$tmp/stderr")"
 check_contains "points at the log" "greeter.log" "$(cat "$tmp/stderr")"
 
-echo "-- the greeter crashes, but an old login record exists"
-echo ace > "$tmp/cache/last-user"
-touch -d '2 hours ago' "$tmp/cache/last-user"
-check "an old last-user does not count as a login" "exit=0 agreety=--cmd /bin/bash" "$(run)"
+echo "-- the greeter crashes, but a login record from an earlier run exists"
+echo ace > "$tmp/cache/login-ok"
+check "an old login-ok does not count as a login" "exit=0 agreety=--cmd /bin/bash" "$(run)"
 
 echo "-- the greeter crashes and agreety is missing"
 rm -f "$tmp/bin/agreety"

@@ -267,6 +267,7 @@ Scope {
         } else {
             // session-launch.sh keeps the session's console output (Hyprland's logo and log lines)
             // off the screen; it runs the command unchanged otherwise
+            loginMarker.setText(user);
             Greetd.launch([Quickshell.shellPath("session-launch.sh")].concat(launchCommand));
         }
     }
@@ -315,6 +316,16 @@ Scope {
                     }));
             root.pickInitialUser();
         }
+    }
+
+    // Tells greetd's session wrapper (greeter-session.sh) that a login happened, so it does not
+    // fall back to the text login when the greeter exits
+    FileView {
+        id: loginMarker
+
+        path: `${Quickshell.env("XDG_CACHE_HOME") || "/var/cache/caelestia-greeter"}/login-ok`
+        blockWrites: true
+        printErrors: false
     }
 
     // Remembers who logged in last; lives in the greeter's writable cache dir
