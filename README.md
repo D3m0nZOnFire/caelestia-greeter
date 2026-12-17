@@ -133,6 +133,13 @@ words (`sh -c "echo hi"`, `"/path with spaces/session"`) and field codes such as
 Anything beyond that, like environment-variable assignments or pipes, needs an `env` or `sh -c`
 wrapper. X11 sessions (`/usr/share/xsessions`) are not listed.
 
+## Session output
+
+The chosen session is started through `session-launch.sh`, which sends its console output to
+`~/.cache/caelestia-greeter-session.log` (replaced at every login) instead of the screen. Without
+that, Hyprland prints its ASCII logo and start-up lines on the text console between the login screen
+and your desktop. If a session fails to start, look in that log.
+
 ## Power buttons
 
 Power off, restart and sleep buttons sit in the bottom-right corner of the main screen. Each needs

@@ -14,7 +14,7 @@ set -eu
 [ $# -eq 3 ] || { echo "usage: $0 BASE OVERLAY DST" >&2; exit 2; }
 base=$1 overlay=$2 dst=$3
 
-for f in modules/greeter shell.qml hyprland.lua greeter-session.sh; do
+for f in modules/greeter shell.qml hyprland.lua greeter-session.sh session-launch.sh; do
     [ -e "$overlay/$f" ] || { echo "build-greeter: $overlay/$f is missing" >&2; exit 1; }
 done
 
@@ -50,7 +50,7 @@ install -m 644 "$overlay/shell.qml" "$overlay/hyprland.lua" "$new/"
 if [ -f "$overlay/local.lua" ]; then
     install -m 644 "$overlay/local.lua" "$new/local.lua"
 fi
-for f in sync.sh scan-sessions.sh greeter-session.sh check-compat.sh build-greeter.sh refresh.sh; do
+for f in sync.sh scan-sessions.sh greeter-session.sh check-compat.sh build-greeter.sh refresh.sh session-launch.sh; do
     if [ -f "$overlay/$f" ]; then
         install -m 755 "$overlay/$f" "$new/$f"
     fi

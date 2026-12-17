@@ -14,4 +14,4 @@ jobs:
       - name: Lint shell scripts
         run: |
           sudo apt-get install -y shellcheck
-          shellcheck -S error install.sh check-compat.sh smoke-test.sh scan-sessions.sh greetd/greeter-session.sh tests/*.sh
+          shellcheck -S error install.sh check-compat.sh smoke-test.sh scan-sessions.sh session-launch.sh refresh.sh build-greeter.sh greetd/greeter-session.sh tests/*.sh

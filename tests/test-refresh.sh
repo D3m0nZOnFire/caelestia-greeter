@@ -27,7 +27,7 @@ echo greeter > "$overlay/modules/greeter/GreetAuth.qml"
 echo "our shell.qml" > "$overlay/shell.qml"
 echo "our hyprland" > "$overlay/hyprland.lua"
 echo "user settings" > "$overlay/local.lua"
-for f in sync.sh scan-sessions.sh check-compat.sh build-greeter.sh refresh.sh; do cp "$root/$f" "$overlay/$f"; done
+for f in sync.sh scan-sessions.sh check-compat.sh build-greeter.sh refresh.sh session-launch.sh; do cp "$root/$f" "$overlay/$f"; done
 cp "$root/greetd/greeter-session.sh" "$overlay/greeter-session.sh"
 
 # Fake pacman/vercmp so the version check does not depend on this machine
@@ -46,7 +46,7 @@ check "shell files are copied" "// version A" "$(head -1 "$tmp/dst/modules/lock/
 check "the greeter module is added" "greeter" "$(cat "$tmp/dst/modules/greeter/GreetAuth.qml")"
 check "the pam type patch is applied" "property var pam" "$(cat "$tmp/dst/modules/lock/Lock.qml")"
 check "local.lua is kept" "user settings" "$(cat "$tmp/dst/local.lua")"
-for f in refresh.sh build-greeter.sh check-compat.sh greeter-session.sh sync.sh scan-sessions.sh; do
+for f in refresh.sh build-greeter.sh check-compat.sh session-launch.sh greeter-session.sh sync.sh scan-sessions.sh; do
     [ -x "$tmp/dst/$f" ] && perm=executable || perm="missing or not executable"
     check "$f is installed and executable" "executable" "$perm"
 done

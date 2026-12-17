@@ -28,7 +28,7 @@ check "and leaves the file alone" "nothing relevant here" "$(cat "$tmp/c.qml")"
 
 echo "-- installed files"
 installer=$(cat "$root/install.sh")
-for f in scan-sessions.sh greeter-session.sh sync.sh check-compat.sh build-greeter.sh refresh.sh; do
+for f in scan-sessions.sh greeter-session.sh sync.sh check-compat.sh build-greeter.sh refresh.sh session-launch.sh; do
     check_contains "install.sh stages $f" "$f" "$installer"
 done
 check_contains "install.sh stages the greeter overlay" '/modules' "$installer"
@@ -39,10 +39,11 @@ check_contains "install.sh runs the compatibility check" 'check-compat.sh' "$ins
 echo "-- references between files"
 command=$(sed -n 's/^command = "\(.*\)"/\1/p' "$root/greetd/config.toml")
 check "greetd runs the wrapper from /etc/caelestia-greeter" "/etc/caelestia-greeter/greeter-session.sh" "$command"
+check_contains "GreetAuth.qml launches sessions through session-launch.sh" 'session-launch.sh' "$(cat "$root/modules/greeter/GreetAuth.qml")"
 check_contains "GreetAuth.qml runs scan-sessions.sh" 'scan-sessions.sh' "$(cat "$root/modules/greeter/GreetAuth.qml")"
 
 echo "-- scripts are executable and parse"
-for f in install.sh build-greeter.sh refresh.sh check-compat.sh smoke-test.sh scan-sessions.sh greetd/greeter-session.sh sync.sh; do
+for f in install.sh build-greeter.sh refresh.sh session-launch.sh check-compat.sh smoke-test.sh scan-sessions.sh greetd/greeter-session.sh sync.sh; do
     [ -x "$root/$f" ] && perms=executable || perms="not executable"
     check "$f is executable" "executable" "$perms"
     if sh -n "$root/$f" 2> "$tmp/syntax"; then syntax=ok; else syntax=$(cat "$tmp/syntax"); fi

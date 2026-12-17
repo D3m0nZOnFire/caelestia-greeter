@@ -265,7 +265,9 @@ Scope {
             console.info(`[greeter] test mode: would launch ${JSON.stringify(launchCommand)} as ${user}`);
             Qt.quit();
         } else {
-            Greetd.launch(launchCommand);
+            // session-launch.sh keeps the session's console output (Hyprland's logo and log lines)
+            // off the screen; it runs the command unchanged otherwise
+            Greetd.launch([Quickshell.shellPath("session-launch.sh")].concat(launchCommand));
         }
     }
 

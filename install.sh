@@ -42,7 +42,7 @@ trap 'rm -rf "$stage"' EXIT
 cp -r "$src/modules" "$stage/modules"
 install -m 644 "$src/shell.qml" "$src/hyprland.lua" "$stage/"
 install -m 755 "$src/sync.sh" "$src/scan-sessions.sh" "$src/check-compat.sh" \
-    "$src/build-greeter.sh" "$src/refresh.sh" "$src/greetd/greeter-session.sh" "$stage/"
+    "$src/build-greeter.sh" "$src/refresh.sh" "$src/session-launch.sh" "$src/greetd/greeter-session.sh" "$stage/"
 # Machine-specific settings: ./local.lua wins, then the previous install's, then the example
 if [ -f "$src/local.lua" ]; then
     install -m 644 "$src/local.lua" "$stage/local.lua"
