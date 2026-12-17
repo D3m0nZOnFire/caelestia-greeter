@@ -14,15 +14,9 @@ hl.env("CAELESTIA_GREETER_SESSION", "start-hyprland")
 local ok, err = pcall(dofile, dir .. "/local.lua")
 if not ok then print("caelestia-greeter: local.lua not loaded: " .. tostring(err)) end
 
--- Keyboard: local.lua can set greeter_keyboard = { layout = "us,my", variant = "", options = "grp:alt_shift_toggle" }
--- With several layouts the greeter shows the current one in the bottom-left corner.
-local kb = type(greeter_keyboard) == "table" and greeter_keyboard or {}
-
 hl.config({
     input = {
-        kb_layout          = kb.layout or "us",
-        kb_variant         = kb.variant or "",
-        kb_options         = kb.options or "",
+        kb_layout          = "us",
         numlock_by_default = true,
         repeat_delay       = 250,
         repeat_rate        = 35,
