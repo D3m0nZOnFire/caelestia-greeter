@@ -2,7 +2,6 @@
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 
-import "modules"
 import "modules/greeter"
 import QtQuick
 import Quickshell
@@ -11,7 +10,11 @@ import Quickshell
 // Env:
 //   CAELESTIA_GREETER_USER     user preselected on first boot (later: last user to log in)
 //   CAELESTIA_GREETER_MONITOR  monitor that shows the login box (default: first screen)
-//   CAELESTIA_GREETER_SESSION  session command, space separated (default: start-hyprland)
+//   CAELESTIA_GREETER_SESSION  fallback session command, space separated (default: start-hyprland);
+//                              used when no session .desktop files are found, and to preselect
+//                              the matching session until one has been used
+//   CAELESTIA_GREETER_SESSIONS_DIR  colon-separated dirs with session .desktop files
+//                              (default: /usr/local/share/wayland-sessions:/usr/share/wayland-sessions)
 ShellRoot {
     id: root
 
@@ -21,8 +24,11 @@ ShellRoot {
 
     settings.watchFiles: false
 
-    // Caelestia's bundled UI font (the lock widgets measure text with it)
-    GSFLoader {}
+    // Caelestia's bundled UI font (the lock widgets measure text with it). Loaded the same way
+    // as in caelestia-shell's own shell.qml; older releases used a GSFLoader component for this.
+    FontLoader {
+        source: Quickshell.shellPath("assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf")
+    }
 
     GreetAuth {
         id: auth

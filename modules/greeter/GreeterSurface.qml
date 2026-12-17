@@ -6,8 +6,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Multimedia
 import qs.components
-import qs.components.images
 import qs.services
 import qs.modules.lock
 
@@ -184,9 +184,11 @@ PanelWindow {
             blurMultiplier: 1
         }
 
-        CachingImage {
+        // Still frame only: no need to play an animated wallpaper at the login screen
+        Visual {
             anchors.fill: parent
-            path: Wallpapers.current
+            source: Wallpapers.current
+            playing: false
         }
     }
 
@@ -247,6 +249,24 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.max(implicitWidth, centerWidth)
                 lock: root
+            }
+        }
+    }
+
+    // Mouse wheel anywhere on any screen switches sessions: one step per wheel notch, so a
+    // touchpad's stream of small scroll events doesn't spin through the list. Declared last so it
+    // is on top; it takes no buttons, so clicks still reach what is underneath.
+    MouseArea {
+        property real accumulated
+
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+
+        onWheel: wheel => {
+            accumulated += wheel.angleDelta.y;
+            while (Math.abs(accumulated) >= 120) {
+                root.pam.selectSession(accumulated > 0 ? -1 : 1);
+                accumulated -= accumulated > 0 ? 120 : -120;
             }
         }
     }
