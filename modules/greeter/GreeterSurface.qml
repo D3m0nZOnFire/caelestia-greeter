@@ -6,8 +6,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Multimedia
 import qs.components
-import qs.components.images
 import qs.services
 import qs.modules.lock
 
@@ -18,8 +18,6 @@ PanelWindow {
 
     required property GreetAuth pam
     required property bool primary
-
-    readonly property alias unlocking: exitAnim.running
 
     contentItem.Config.screen: screen.name
     contentItem.Tokens.screen: screen.name
@@ -184,9 +182,11 @@ PanelWindow {
             blurMultiplier: 1
         }
 
-        CachingImage {
+        // Still frame only: no need to play an animated wallpaper at the login screen
+        Visual {
             anchors.fill: parent
-            path: Wallpapers.current
+            source: Wallpapers.current
+            playing: false
         }
     }
 
@@ -247,6 +247,46 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.max(implicitWidth, centerWidth)
                 lock: root
+            }
+        }
+    }
+
+    // CAELESTIA_GREETER_POWER=0 hides the power buttons
+    PowerButtons {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.extraLargeIncreased
+
+        visible: root.primary && !["0", "false", "no"].includes((Quickshell.env("CAELESTIA_GREETER_POWER") ?? "").toLowerCase())
+        // Fades in with the card, and out when logging in
+        opacity: content.opacity
+        auth: root.pam
+    }
+
+    // Only shown when local.lua gives the keyboard more than one layout
+    KeyboardLayout {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: Tokens.padding.extraLargeIncreased
+
+        visible: root.primary && layoutCount > 1
+        opacity: content.opacity
+    }
+
+    // Mouse wheel anywhere on any screen switches sessions: one step per wheel notch, so a
+    // touchpad's stream of small scroll events doesn't spin through the list. Declared last so it
+    // is on top; it takes no buttons, so clicks still reach what is underneath.
+    MouseArea {
+        property real accumulated
+
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+
+        onWheel: wheel => {
+            accumulated += wheel.angleDelta.y;
+            while (Math.abs(accumulated) >= 120) {
+                root.pam.selectSession(accumulated > 0 ? -1 : 1);
+                accumulated -= accumulated > 0 ? 120 : -120;
             }
         }
     }

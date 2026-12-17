@@ -3,42 +3,55 @@
 # Does NOT switch display managers; that is done separately (see end of output).
 set -eu
 
+pacman_hook=0
+for arg in "$@"; do
+    case $arg in
+        --pacman-hook) pacman_hook=1 ;;
+        *) echo "usage: sudo ./install.sh [--pacman-hook]" >&2; exit 1 ;;
+    esac
+done
+
 [ "$(id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
 src=$(cd "$(dirname "$0")" && pwd)
 owner=${SUDO_USER:?run via sudo so the sync dir can be owned by your user}
-
-pacman -S --needed --noconfirm greetd
 
 # Greeter files: the installed Caelestia shell, minus its entry point, plus our overlay.
 # Re-run after a caelestia-shell update to pick up upstream changes.
 base=/etc/xdg/quickshell/caelestia
 [ -d "$base" ] || { echo "caelestia-shell not found at $base" >&2; exit 1; }
+
+# Refuse to replace a working greeter with one that cannot load on this caelestia-shell.
+# Nothing has been changed at this point.
+if ! sh "$src/check-compat.sh" "$base"; then
+    if [ "${CAELESTIA_GREETER_FORCE:-0}" = 1 ]; then
+        echo "Continuing anyway because CAELESTIA_GREETER_FORCE=1." >&2
+    else
+        echo "Nothing was changed. This greeter needs updating for your caelestia-shell;" >&2
+        echo "set CAELESTIA_GREETER_FORCE=1 to install anyway." >&2
+        exit 1
+    fi
+fi
+
+pacman -S --needed --noconfirm greetd
+
 dst=/etc/caelestia-greeter
-saved=$(mktemp)
-[ -f "$dst/local.lua" ] && cp "$dst/local.lua" "$saved"
-rm -rf "$dst"
-cp -r "$base" "$dst"
-rm -f "$dst/shell.qml"
-# The lock widgets type their pam property as Pam; GreetAuth is a duck-typed stand-in
-sed -i 's/property Pam pam/property var pam/' "$dst"/modules/lock/*.qml "$dst"/modules/lock/center/*.qml
-# The field is capped at 80% of the column, which is narrower than the placeholder in
-# Caelestia's wide font; let the cap grow to fit it
-sed -i 's/const w = centerWidth \* 0\.8;/const w = Math.max(centerWidth * 0.8, inputField.placeholderWidth + iconWrapper.implicitWidth + enterButton.implicitWidth + input.spacing * 2 + Tokens.padding.medium * 2);/' "$dst/modules/lock/center/PasswordInput.qml"
-# ...and its measured width comes out slightly short of the rendered text
-sed -i 's/inputField\.placeholderWidth/(inputField.placeholderWidth * 1.1)/g' "$dst/modules/lock/center/PasswordInput.qml"
-cp -r "$src/modules/greeter" "$dst/modules/"
-install -m 644 "$src/shell.qml" "$src/hyprland.lua" "$dst/"
-install -m 755 "$src/sync.sh" "$dst/"
+
+# Stage our files laid out like the installed greeter, then build from them
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+cp -r "$src/modules" "$stage/modules"
+install -m 644 "$src/shell.qml" "$src/hyprland.lua" "$stage/"
+install -m 755 "$src/sync.sh" "$src/scan-sessions.sh" "$src/check-compat.sh" \
+    "$src/build-greeter.sh" "$src/refresh.sh" "$src/session-launch.sh" "$src/greetd/greeter-session.sh" "$stage/"
 # Machine-specific settings: ./local.lua wins, then the previous install's, then the example
 if [ -f "$src/local.lua" ]; then
-    install -m 644 "$src/local.lua" "$dst/local.lua"
-elif [ -s "$saved" ]; then
-    install -m 644 "$saved" "$dst/local.lua"
+    install -m 644 "$src/local.lua" "$stage/local.lua"
+elif [ -f "$dst/local.lua" ]; then
+    install -m 644 "$dst/local.lua" "$stage/local.lua"
 else
-    sed "s/@USER@/$owner/" "$src/local.lua.example" > "$dst/local.lua"
+    sed "s/@USER@/$owner/" "$src/local.lua.example" > "$stage/local.lua"
 fi
-rm -f "$saved"
-chmod -R a+rX "$dst"
+sh "$src/build-greeter.sh" "$base" "$stage" "$dst"
 
 # Theme sync units (enable per user: systemctl --user enable --now caelestia-greeter-sync.path)
 install -m 644 "$src"/systemd/caelestia-greeter-sync.* /etc/systemd/user/
@@ -68,6 +81,12 @@ session     include     system-login
 -session    optional    pam_gnome_keyring.so    auto_start
 EOF
 
+if [ "$pacman_hook" = 1 ]; then
+    install -d /etc/pacman.d/hooks
+    install -m 644 "$src/pacman/caelestia-greeter.hook" /etc/pacman.d/hooks/caelestia-greeter.hook
+    echo "Installed the pacman hook: the greeter is rebuilt after each caelestia-shell update."
+fi
+
 echo
 echo "Enable the theme sync as your user (once):"
 echo "  systemctl --user enable --now caelestia-greeter-sync.path && systemctl --user start caelestia-greeter-sync.service"
@@ -75,3 +94,11 @@ echo "Installed. To switch from SDDM to greetd (takes effect on reboot):"
 echo "  sudo systemctl disable sddm && sudo systemctl enable greetd"
 echo "To go back from a TTY (Ctrl+Alt+F2):"
 echo "  sudo systemctl disable greetd && sudo systemctl enable sddm"
+if [ "$pacman_hook" = 0 ]; then
+    echo "Optional: keep the greeter in step with caelestia-shell updates (a pacman hook, run as root):"
+    echo "  sudo ./install.sh --pacman-hook"
+fi
+echo "Optional: check that the greeter loads, as your normal user in a Wayland session:"
+echo "  $src/smoke-test.sh"
+echo "If the graphical greeter ever fails to start, greetd falls back to a text login;"
+echo "the reason is in /var/cache/caelestia-greeter/greeter.log."

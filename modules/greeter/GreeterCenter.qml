@@ -5,7 +5,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 
-// modules/lock/Center.qml with the profile picture replaced by a user selector
+// modules/lock/Center.qml with the profile picture replaced by a user selector, plus a session selector
 ColumnLayout {
     id: root
 
@@ -52,5 +52,19 @@ ColumnLayout {
     StateMessage {
         Layout.fillWidth: true
         pam: root.lock.pam
+    }
+
+    SessionSelector {
+        id: sessionSelector
+
+        Layout.alignment: Qt.AlignHCenter
+        // The column is taller than its box on small screens; without a minimum the layout
+        // squeezes this to zero height and it disappears
+        Layout.minimumWidth: implicitWidth
+        Layout.minimumHeight: implicitHeight
+        Layout.preferredWidth: implicitWidth
+        Layout.preferredHeight: implicitHeight
+        centerScale: root.centerScale
+        auth: root.lock.pam
     }
 }

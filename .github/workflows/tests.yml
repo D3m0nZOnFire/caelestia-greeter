@@ -1,0 +1,17 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: sh tests/run.sh
+      - name: Lint shell scripts
+        run: |
+          sudo apt-get install -y shellcheck
+          shellcheck -S error install.sh check-compat.sh smoke-test.sh scan-sessions.sh session-launch.sh refresh.sh build-greeter.sh greetd/greeter-session.sh tests/*.sh
